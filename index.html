@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BlockDag Protocol v3.1 | Hybrid Architecture</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #14b8a6;
+            --bg-dark: #020617;
+            --card-dark: #0f172a;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: #e2e8f0;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(20, 184, 166, 0.15) 0px, transparent 50%);
+            background-attachment: fixed;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        h1, h2, h3, h4, .font-heading {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .font-code {
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+
+        /* Glassmorphism Card */
+        .glass-card {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        /* Neon Glow Text */
+        .text-glow {
+            text-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
+        }
+
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: #6366f1;
+            cursor: pointer;
+            margin-top: -10px;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.8);
+            border: 2px solid #ffffff;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 2px;
+        }
+
+        /* Animations */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .animate-float { animation: float 6s ease-in-out infinite; }
+        
+        /* Chart Container */
+        .chart-container { 
+            position: relative; 
+            width: 100%; 
+            height: 500px; 
+        }
+        @media (min-width: 768px) {
+            .chart-container { height: 650px; }
+        }
+        
+        /* Protocol Grid & Flip Logic */
+        .protocol-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 16px;
+        }
+
+        .flip-card {
+            background-color: transparent;
+            perspective: 1000px;
+            height: 400px; /* Fixed height for consistency */
+            cursor: pointer;
+        }
+
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: left;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+
+        .flip-card:hover .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1rem;
+            top: 0; left: 0;
+        }
+
+        .flip-card-back {
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            transform: rotateY(180deg);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 1.5rem;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-indigo-500 selection:text-white">
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+
+        <!-- 1. Hero Section -->
+        <div class="text-center mb-20 relative">
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-indigo-500/20 rounded-full blur-[100px] -z-10"></div>
+            
+            <!-- BlockDAG Logo Area -->
+            <div class="mb-10 flex justify-center animate-float">
+                <div class="relative group cursor-default">
+                    <div class="absolute -inset-1 bg-gradient-to-r from-indigo-500 to-teal-500 rounded-2xl blur opacity-20 group-hover:opacity-50 transition duration-1000 group-hover:duration-200"></div>
+                    <div class="relative px-8 py-4 bg-[#0f172a] ring-1 ring-white/10 rounded-2xl leading-none flex items-center justify-center gap-4">
+                        <svg class="w-10 h-10 text-white" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="url(#paint0_linear)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M2 17L12 22L22 17" stroke="url(#paint1_linear)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M2 12L12 17L22 12" stroke="url(#paint2_linear)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M12 12V22" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+                            <defs>
+                                <linearGradient id="paint0_linear" x1="12" y1="2" x2="12" y2="12" gradientUnits="userSpaceOnUse"><stop stop-color="#6366F1"/><stop offset="1" stop-color="#14B8A6"/></linearGradient>
+                                <linearGradient id="paint1_linear" x1="12" y1="17" x2="12" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#6366F1"/><stop offset="1" stop-color="#14B8A6"/></linearGradient>
+                                <linearGradient id="paint2_linear" x1="12" y1="12" x2="12" y2="17" gradientUnits="userSpaceOnUse"><stop stop-color="#6366F1"/><stop offset="1" stop-color="#14B8A6"/></linearGradient>
+                            </defs>
+                        </svg>
+                        <span class="text-3xl font-bold text-white tracking-tighter font-heading">BlockDAG</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-indigo-300 text-xs font-bold uppercase tracking-widest mb-6 hover:bg-white/10 transition-colors cursor-default">
+                <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+                Official Launch Protocol v3.1 (Hybrid Optimized)
+            </div>
+            
+            <h1 class="text-5xl md:text-7xl font-bold text-white mb-6 leading-tight tracking-tight">
+                BlockDag <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-teal-400 text-glow">Strategic Tokenomics</span>
+            </h1>
+            
+            <p class="text-xl text-slate-300 max-w-3xl mx-auto font-light leading-relaxed">
+                The "3% Solvency Strategy": A mathematical approach to vesting, migration, and contingency protocols designed to prioritize early investor value.
+            </p>
+
+            <!-- Key Metrics Dashboard -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-5xl mx-auto mt-12">
+                <div class="glass-card p-5 rounded-2xl hover:bg-white/5 transition-colors">
+                    <div class="text-xs text-slate-300 uppercase font-bold tracking-wider">Liquidity Depth</div>
+                    <div class="text-2xl md:text-3xl font-bold text-white mt-1 text-glow">$32.0M</div>
+                </div>
+                <div class="glass-card p-5 rounded-2xl hover:bg-white/5 transition-colors">
+                    <div class="text-xs text-slate-300 uppercase font-bold tracking-wider">Max Sell Pressure</div>
+                    <div class="text-2xl md:text-3xl font-bold text-red-400 mt-1">$25.5M</div>
+                </div>
+                <div class="glass-card p-5 rounded-2xl hover:bg-white/5 transition-colors">
+                    <div class="text-xs text-slate-300 uppercase font-bold tracking-wider">TGE Unlock</div>
+                    <div class="text-2xl md:text-3xl font-bold text-indigo-400 mt-1">3%</div>
+                </div>
+                <div class="glass-card p-5 rounded-2xl hover:bg-white/5 transition-colors">
+                    <div class="text-xs text-slate-300 uppercase font-bold tracking-wider">Target Price</div>
+                    <div class="text-2xl md:text-3xl font-bold text-teal-400 mt-1">$0.05</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. The Solvency Proof (Scenario C) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-24">
+            <!-- Left: The Math -->
+            <div class="lg:col-span-7 glass-card rounded-3xl p-8 md:p-12 relative overflow-hidden group">
+                <div class="absolute top-0 right-0 w-64 h-64 bg-teal-500/10 rounded-full blur-3xl -mr-16 -mt-16 transition-opacity group-hover:opacity-75"></div>
+                
+                <div class="inline-block px-3 py-1 mb-4 bg-teal-500/20 text-teal-300 rounded-lg text-xs font-bold uppercase tracking-wider border border-teal-500/30">Scenario C</div>
+                
+                <h2 class="text-3xl font-bold text-white mb-6 flex items-center gap-3">
+                    The "3% Solvency Protocol"
+                </h2>
+                
+                <p class="text-slate-200 text-lg mb-8 leading-relaxed">
+                    With a 3% unlock, the sell pressure becomes mathematically smaller than the $32 million liquidity pool. This means you no longer need the Miner Migration to succeed to save the launch; <strong>the project becomes self-sustaining on Day 1.</strong>
+                </p>
+
+                <div class="bg-slate-900/50 p-6 rounded-2xl border border-white/5">
+                    <h3 class="text-teal-400 text-sm font-bold uppercase tracking-widest mb-4 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                        The Math: Why 3% is the "Magic Number"
+                    </h3>
+                    <div class="space-y-3 text-sm text-slate-300">
+                        <div class="flex justify-between border-b border-white/5 pb-2">
+                            <span>3% TGE Unlock (Volume):</span>
+                            <span class="font-mono text-white">510,000,000 BDAG</span>
+                        </div>
+                        <div class="flex justify-between border-b border-white/5 pb-2">
+                            <span>Listing Price:</span>
+                            <span class="font-mono text-white">$0.05</span>
+                        </div>
+                        <div class="flex justify-between border-b border-white/5 pb-2">
+                            <span class="text-red-400 font-bold">Maximum Sell Pressure:</span>
+                            <span class="font-mono text-red-400 font-bold">$25,500,000</span>
+                        </div>
+                        <div class="flex justify-between pt-2">
+                            <span class="text-teal-400 font-bold text-base">Total Liquidity Pool:</span>
+                            <span class="font-mono text-teal-400 font-bold text-base">$32,000,000</span>
+                        </div>
+                    </div>
+                    <div class="mt-4 p-3 bg-teal-500/10 rounded-lg text-xs text-teal-300 border border-teal-500/20">
+                        <strong>Result:</strong> Even if 100% of unlocked tokens are sold immediately, the pool covers the cost. Price cannot crash below $0.05.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: The Schedule -->
+            <div class="lg:col-span-5 glass-card rounded-3xl p-8 md:p-12 flex flex-col justify-center relative">
+                <h3 class="text-xl font-bold text-white mb-8">The Schedule Structure</h3>
+                <p class="text-indigo-400 text-xs font-bold uppercase tracking-widest mb-8">Non-Bonus Tokens</p>
+                
+                <div class="space-y-8 relative pl-4">
+                    <div class="absolute left-[27px] top-4 bottom-4 w-0.5 bg-slate-800"></div>
+
+                    <!-- Step 1 -->
+                    <div class="relative pl-24">
+                        <div class="absolute left-0 top-1 w-14 h-14 bg-indigo-600 rounded-2xl flex items-center justify-center text-lg font-bold text-white shadow-lg shadow-indigo-500/20 z-10">01</div>
+                        <div class="pt-1">
+                            <span class="text-indigo-400 text-xs font-bold uppercase tracking-wider">TGE (Day 1)</span>
+                            <h4 class="text-white font-bold text-lg mt-1">3% Unlock</h4>
+                            <p class="text-slate-300 text-sm mt-1">510M Tokens released. Investors get a small "taste" of liquidity.</p>
+                        </div>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div class="relative pl-24">
+                        <div class="absolute left-2 top-3 w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center text-sm font-bold text-slate-400 border border-slate-700 z-10">02</div>
+                        <div class="pt-2">
+                            <span class="text-slate-500 text-xs font-bold uppercase tracking-wider">Month 1-3</span>
+                            <h4 class="text-slate-200 font-bold text-lg mt-1">The Cliff (Pause)</h4>
+                            <p class="text-slate-500 text-sm mt-1">NO new releases. 90-day pause allows X10/X30 miners to be delivered.</p>
+                        </div>
+                    </div>
+
+                    <!-- Step 3 -->
+                    <div class="relative pl-24">
+                        <div class="absolute left-2 top-3 w-10 h-10 bg-slate-800 rounded-xl flex items-center justify-center text-sm font-bold text-slate-400 border border-slate-700 z-10">03</div>
+                        <div class="pt-2">
+                            <span class="text-slate-500 text-xs font-bold uppercase tracking-wider">Month 4-24</span>
+                            <h4 class="text-slate-200 font-bold text-lg mt-1">Linear Vesting</h4>
+                            <p class="text-slate-500 text-sm mt-1">Remaining 97% released daily/weekly (~4.6% per month) over 21 months.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. VESTING STRATEGY (Large Graphic & Interactive) -->
+        <div class="glass-card rounded-3xl p-6 md:p-8 mb-24 overflow-hidden relative">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-teal-500 via-indigo-500 to-amber-500"></div>
+            
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+                <div>
+                    <h2 class="text-xl md:text-2xl font-bold text-white">Vesting Strategy & Cliffs</h2>
+                    <p class="text-slate-300 text-sm mt-2">Visualizing the 36-Month Supply Release Schedule.</p>
+                </div>
+                <div class="flex flex-wrap gap-2 w-full md:w-auto">
+                    <button onclick="toggleDataset(0)" class="flex-1 md:flex-none px-4 py-3 md:py-2 rounded-lg bg-teal-500/10 text-teal-400 text-xs font-bold border border-teal-500/20 hover:bg-teal-500/30 transition-colors flex items-center justify-center gap-2 touch-manipulation">
+                        <span class="w-2 h-2 rounded-full bg-teal-400"></span> Non-Bonus
+                    </button>
+                    <button onclick="toggleDataset(1)" class="flex-1 md:flex-none px-4 py-3 md:py-2 rounded-lg bg-amber-500/10 text-amber-400 text-xs font-bold border border-amber-500/20 hover:bg-amber-500/30 transition-colors flex items-center justify-center gap-2 touch-manipulation">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span> Bonus
+                    </button>
+                    <button onclick="toggleDataset(2)" class="flex-1 md:flex-none px-4 py-3 md:py-2 rounded-lg bg-indigo-500/10 text-indigo-400 text-xs font-bold border border-indigo-500/20 hover:bg-indigo-500/30 transition-colors flex items-center justify-center gap-2 touch-manipulation">
+                        <span class="w-2 h-2 rounded-full bg-indigo-400"></span> Miners
+                    </button>
+                    <button onclick="toggleDataset(3)" class="flex-1 md:flex-none px-4 py-3 md:py-2 rounded-lg bg-fuchsia-500/10 text-fuchsia-400 text-xs font-bold border border-fuchsia-500/20 hover:bg-fuchsia-500/30 transition-colors flex items-center justify-center gap-2 touch-manipulation">
+                        <span class="w-2 h-2 rounded-full bg-fuchsia-400"></span> X30/X100
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Enhanced Chart Container -->
+            <div class="chart-container bg-slate-900/50 rounded-xl p-2 md:p-4 border border-white/5">
+                <canvas id="vestingChart"></canvas>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6 text-center text-xs text-slate-300">
+                <div class="p-3 border border-slate-800 rounded bg-slate-900/30">
+                    <strong class="text-teal-400 block mb-1">Non-Bonus</strong>
+                    24 Months Total. (3m Cliff + 21m Linear).
+                </div>
+                <div class="p-3 border border-slate-800 rounded bg-slate-900/30">
+                    <strong class="text-amber-400 block mb-1">Bonus</strong>
+                    Locked for 1 Year. Vests over 36 Months total.
+                </div>
+                <div class="p-3 border border-slate-800 rounded bg-slate-900/30">
+                    <strong class="text-indigo-400 block mb-1">X1/Tap Miners</strong>
+                    Locked for 2 Years. Long-term commitment.
+                </div>
+                <div class="p-3 border border-slate-800 rounded bg-slate-900/30">
+                    <strong class="text-fuchsia-400 block mb-1">X30/X100</strong>
+                    No Lock. Organic sell pressure.
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Contingency Protocols (The 6 Pillars - FLIP CARD) -->
+        <div class="mb-24">
+            <div class="text-center mb-12">
+                <h2 class="text-2xl md:text-3xl font-bold text-white mb-4">Contingency Protocols: The 6 Pillars</h2>
+                <p class="text-slate-300 text-sm md:text-base">Hover to verify the Smart Contract Logic.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Protocol 1 -->
+                <div class="flip-card group">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front glass-card p-6 border-t-4 border-t-teal-500">
+                            <div class="protocol-icon bg-teal-500/10 text-teal-400">🛡️</div>
+                            <div class="text-xs font-bold text-teal-500 uppercase tracking-widest mb-2">Protocol 01</div>
+                            <h3 class="text-xl font-bold text-white mb-2">Oracle Price Gate</h3>
+                            <p class="text-slate-300 text-sm leading-relaxed mb-3">
+                                <strong>Standard Operation:</strong> Vesting only occurs if the market price stays above <strong>$0.05</strong>. Smart contracts use Chainlink Oracles to verify price.
+                            </p>
+                            <div class="mt-4 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-lg">
+                                <p class="text-[10px] uppercase font-bold text-emerald-400 mb-1">Main Reason:</p>
+                                <p class="text-xs text-slate-400">Prevents value extraction before public investors profit.</p>
+                            </div>
+                        </div>
+                        <div class="flip-card-back">
+                            <div class="text-xs font-bold text-teal-500 uppercase mb-4 tracking-widest">Solidity Logic</div>
+                            <pre class="font-code text-xs text-green-400 overflow-x-auto whitespace-pre-wrap">
+modifier checkPrice() {
+  uint256 price = oracle.latestAnswer();
+  require(price >= 500, "Wait for $0.05");
+  _;
+}
+// 5-Year Failsafe
+if (now > tge + 1825 days) enableBurn();</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Protocol 2 -->
+                <div class="flip-card group">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front glass-card p-6 border-t-4 border-t-teal-500">
+                            <div class="protocol-icon bg-teal-500/10 text-teal-400">⛏️</div>
+                            <div class="text-xs font-bold text-teal-500 uppercase tracking-widest mb-2">Protocol 02</div>
+                            <h3 class="text-xl font-bold text-white mb-2">Mining Emission Cap</h3>
+                            <p class="text-slate-300 text-sm leading-relaxed">
+                                <strong>Inflation Control:</strong> Emissions strictly capped at <strong>20% of daily volume</strong>.
+                            </p>
+                             <div class="mt-4 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-lg">
+                                <p class="text-[10px] uppercase font-bold text-emerald-400 mb-1">Main Reason:</p>
+                                <p class="text-xs text-slate-400">Ensures mining supply never overwhelms market demand.</p>
+                            </div>
+                        </div>
+                         <div class="flip-card-back">
+                            <div class="text-xs font-bold text-teal-500 uppercase mb-4 tracking-widest">Solidity Logic</div>
+                            <pre class="font-code text-xs text-green-400 overflow-x-auto whitespace-pre-wrap">
+function _mintMinerReward(address to) internal {
+  uint256 vol = oracle.get24hVolume();
+  uint256 cap = vol * 20 / 100; 
+  require(dailyMint + amount <= cap, "Over Cap");
+  _mint(to, amount);
+}</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Protocol 3 -->
+                <div class="flip-card group">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front glass-card p-6 border-t-4 border-t-red-500">
+                            <div class="protocol-icon bg-red-500/10 text-red-400">🛑</div>
+                            <div class="text-xs font-bold text-red-500 uppercase tracking-widest mb-2">Protocol 03</div>
+                            <h3 class="text-xl font-bold text-white mb-2">Emergency Brake</h3>
+                            <p class="text-slate-300 text-sm leading-relaxed">
+                                <strong>Crisis Management:</strong> If price falls below <strong>$0.02</strong>, all vesting contracts pause immediately.
+                            </p>
+                             <div class="mt-4 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-lg">
+                                <p class="text-[10px] uppercase font-bold text-emerald-400 mb-1">Main Reason:</p>
+                                <p class="text-xs text-slate-400">Protects liquidity pool during severe bear markets.</p>
+                            </div>
+                        </div>
+                        <div class="flip-card-back">
+                             <div class="text-xs font-bold text-red-500 uppercase mb-4 tracking-widest">Solidity Logic</div>
+                            <pre class="font-code text-xs text-red-400 overflow-x-auto whitespace-pre-wrap">
+function _beforeTransfer() internal view {
+  uint256 price = oracle.latestAnswer();
+  if (price < 200) { // $0.02
+    revert("Price < $0.02. Liquidity Protected.");
+  }
+}</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Protocol 4 -->
+                <div class="flip-card group">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front glass-card p-6 border-t-4 border-t-indigo-500">
+                            <div class="protocol-icon bg-indigo-500/10 text-indigo-400">💧</div>
+                            <div class="text-xs font-bold text-indigo-500 uppercase tracking-widest mb-2">Protocol 04</div>
+                            <h3 class="text-xl font-bold text-white mb-2">Volume Pegging</h3>
+                            <p class="text-slate-300 text-sm leading-relaxed">
+                                <strong>Dynamic Recovery:</strong> If $0.05 target is missed (but > $0.02), release capped at <strong>2% of daily volume</strong>.
+                            </p>
+                             <div class="mt-4 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-lg">
+                                <p class="text-[10px] uppercase font-bold text-emerald-400 mb-1">Main Reason:</p>
+                                <p class="text-xs text-slate-400">Allows exits without crashing the price.</p>
+                            </div>
+                        </div>
+                        <div class="flip-card-back">
+                             <div class="text-xs font-bold text-indigo-500 uppercase mb-4 tracking-widest">Solidity Logic</div>
+                            <pre class="font-code text-xs text-indigo-400 overflow-x-auto whitespace-pre-wrap">
+function getSellLimit() public view returns (uint) {
+  if (price < target) {
+    return oracle.get24hVolume() * 2 / 100;
+  }
+  return type(uint256).max;
+}</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Protocol 5 -->
+                <div class="flip-card group">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front glass-card p-6 border-t-4 border-t-indigo-500">
+                            <div class="protocol-icon bg-indigo-500/10 text-indigo-400">🏛️</div>
+                            <div class="text-xs font-bold text-indigo-500 uppercase tracking-widest mb-2">Protocol 05</div>
+                            <h3 class="text-xl font-bold text-white mb-2">DAO Consensus</h3>
+                            <p class="text-slate-300 text-sm leading-relaxed">
+                                <strong>Governance Fallback:</strong> In prolonged stagnation, control reverts to community vote.
+                            </p>
+                             <div class="mt-4 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-lg">
+                                <p class="text-[10px] uppercase font-bold text-emerald-400 mb-1">Main Reason:</p>
+                                <p class="text-xs text-slate-400">Removes centralized control in failure scenarios.</p>
+                            </div>
+                        </div>
+                        <div class="flip-card-back">
+                             <div class="text-xs font-bold text-indigo-500 uppercase mb-4 tracking-widest">Solidity Logic</div>
+                            <pre class="font-code text-xs text-indigo-400 overflow-x-auto whitespace-pre-wrap">
+if (stagnation > 180 days) {
+  admin = daoAddress;
+  emit GovernanceShift(daoAddress);
+}</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Protocol 6 -->
+                <div class="flip-card group">
+                    <div class="flip-card-inner">
+                        <div class="flip-card-front glass-card p-6 border-t-4 border-t-purple-500">
+                            <div class="protocol-icon bg-purple-500/10 text-purple-400">🔥</div>
+                            <div class="text-xs font-bold text-purple-500 uppercase tracking-widest mb-2">Protocol 06</div>
+                            <h3 class="text-xl font-bold text-white mb-2">DAO Consensus Ultimatum</h3>
+                            <p class="text-slate-300 text-sm leading-relaxed">
+                                <strong>The "Value Burn":</strong> If target ($0.05) is not met by Month 60, DAO votes on burn mechanism.
+                            </p>
+                             <div class="mt-4 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-lg">
+                                <p class="text-[10px] uppercase font-bold text-emerald-400 mb-1">Main Reason:</p>
+                                <p class="text-xs text-slate-400">Creates ultimate deflationary backstop.</p>
+                            </div>
+                        </div>
+                        <div class="flip-card-back">
+                             <div class="text-xs font-bold text-purple-500 uppercase mb-4 tracking-widest">Solidity Logic</div>
+                            <pre class="font-code text-xs text-purple-400 overflow-x-auto whitespace-pre-wrap">
+function triggerUltimatum() external {
+  require(block.timestamp > tge + 1825 days); 
+  if (price < 500) { 
+     executeDAOAction(); // Burn or Redeploy
+  }
+}</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Interactive Simulation -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-24">
+            
+            <!-- Mechanics Calculator -->
+            <div class="glass-card rounded-3xl p-6 md:p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h3 class="text-lg font-bold text-white">User Migration Mechanics</h3>
+                        <p class="text-xs text-slate-300">The "Flywheel" Effect</p>
+                    </div>
+                </div>
+                
+                <div class="space-y-6">
+                    <div>
+                        <p class="text-sm text-slate-300 mb-4">
+                            We have <strong>3.5 Million Active Users</strong> (X1 & Tap Miners). To migrate, users must hold 7,500 BDAG. This turns the user base into a massive buy wall.
+                        </p>
+                        <div class="flex justify-between text-sm mb-2">
+                            <span class="text-slate-300">Migrating Users</span>
+                            <span class="text-white font-mono" id="minerCountDisplay">50,000</span>
+                        </div>
+                        <input type="range" id="minerSlider" min="10000" max="3500000" step="10000" value="50000">
+                        
+                        <div class="flex flex-wrap gap-2 mt-4 text-xs">
+                            <button onclick="setPriceBasis('presale')" id="btnPresale" class="px-3 py-2 rounded-lg bg-indigo-600 text-white flex-grow md:flex-grow-0 touch-manipulation">Presale ($0.0133)</button>
+                            <button onclick="setPriceBasis('launch')" id="btnLaunch" class="px-3 py-2 rounded-lg bg-slate-800 text-white flex-grow md:flex-grow-0 touch-manipulation">Launch ($0.05)</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-indigo-500/10 rounded-xl p-4 border border-indigo-500/20">
+                            <div class="text-[10px] uppercase font-bold text-indigo-400 mb-1">Buy Pressure</div>
+                            <div class="text-xl font-bold text-white font-mono" id="buyVolumeDisplay">$5.0M</div>
+                            <div class="text-[10px] text-indigo-400/70 mt-1" id="buyPressureSubtitle">@ $0.0133 Avg. Price</div>
+                        </div>
+                        <div class="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                            <div class="text-[10px] uppercase font-bold text-slate-400 mb-1">Locked Supply</div>
+                            <div class="text-xl font-bold text-slate-200 font-mono" id="lockedTokensDisplay">375M</div>
+                             <div class="text-[10px] text-teal-400 mt-1" id="lockedTokensValue">~$5.0M Value</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Staking Calc -->
+            <div class="glass-card rounded-3xl p-6 md:p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h3 class="text-lg font-bold text-white">Liquidity Retention</h3>
+                        <p class="text-xs text-slate-300">Anti-Dump Psychology</p>
+                    </div>
+                    <span class="text-xs text-teal-400 bg-teal-500/10 px-2 py-1 rounded">40% APY</span>
+                </div>
+
+                <div class="space-y-6">
+                    <p class="text-sm text-slate-300 mb-2">
+                        Investors calculate: "Is the risk of selling worth giving up a guaranteed 40% gain?"
+                    </p>
+                    <div class="flex gap-2">
+                        <button onclick="selectStaking(3)" id="plan3m" class="flex-1 py-3 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold border border-transparent hover:border-slate-600 transition-all touch-manipulation">3 Mo (25%)</button>
+                        <button onclick="selectStaking(6)" id="plan6m" class="flex-1 py-3 rounded-lg bg-teal-600 text-white text-xs font-bold shadow-lg shadow-teal-900/50 transition-all touch-manipulation">6 Mo (40%)</button>
+                    </div>
+
+                    <div class="flex justify-between items-center bg-slate-900/50 rounded-lg p-1 pl-4 border border-slate-700">
+                        <span class="text-xs text-slate-300">Amount</span>
+                        <input type="number" id="stakingAmount" value="10000" class="bg-transparent text-white text-right p-3 w-32 outline-none font-mono text-sm">
+                    </div>
+
+                    <div class="flex justify-between items-center pt-2 border-t border-white/5">
+                        <span class="text-sm text-slate-300">Estimated Earnings</span>
+                        <span class="text-xl font-bold text-teal-400 font-mono" id="stakingEarnings">+1,000 BDAG</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-1">
+                        <span class="text-sm text-slate-300">Total Value</span>
+                        <span class="text-xl font-bold text-white font-mono" id="totalValue">11,000 BDAG</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. Summary Table -->
+        <section class="glass-card rounded-3xl overflow-hidden mb-24">
+            <div class="p-6 md:p-8 border-b border-white/5">
+                <h2 class="text-xl md:text-2xl font-bold text-white">Proposed Tokenomics Summary</h2>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-slate-300 min-w-[600px]">
+                    <thead class="bg-slate-900/50 uppercase text-xs font-bold text-slate-400">
+                        <tr>
+                            <th class="px-6 py-4">Allocation Type</th>
+                            <th class="px-6 py-4">TGE Unlock</th>
+                            <th class="px-6 py-4">Cliff Period</th>
+                            <th class="px-6 py-4">Vesting Duration</th>
+                            <th class="px-6 py-4">Strategic Note</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-white/5">
+                        <tr class="hover:bg-white/5 transition-colors">
+                            <td class="px-6 py-4 font-bold text-white">Non-Bonus Tokens</td>
+                            <td class="px-6 py-4 text-teal-400 font-bold">3%</td>
+                            <td class="px-6 py-4 text-slate-300">3 Months</td>
+                            <td class="px-6 py-4 text-slate-300">21 Months (Linear)</td>
+                            <td class="px-6 py-4 text-slate-400">Solvency Protocol: Cliff allows miner setup.</td>
+                        </tr>
+                        <tr class="hover:bg-white/5 transition-colors">
+                            <td class="px-6 py-4 font-bold text-white">Bonus Tokens</td>
+                            <td class="px-6 py-4 text-amber-400 font-bold">0%</td>
+                            <td class="px-6 py-4 text-slate-300">12 Months</td>
+                            <td class="px-6 py-4 text-slate-300">24 Months (Linear)</td>
+                            <td class="px-6 py-4 text-slate-400">Strict 1-Year lock. Protocols 01-06 apply.</td>
+                        </tr>
+                        <tr class="hover:bg-white/5 transition-colors">
+                            <td class="px-6 py-4 font-bold text-white">X1 / Tap Miner Migration</td>
+                            <td class="px-6 py-4 text-indigo-400 font-bold">0%</td>
+                            <td class="px-6 py-4 text-slate-300">24 Months</td>
+                            <td class="px-6 py-4 text-slate-300">12 Months (Linear)</td>
+                            <td class="px-6 py-4 text-slate-400">Hardware migration requires long-term commitment.</td>
+                        </tr>
+                         <tr class="hover:bg-white/5 transition-colors">
+                            <td class="px-6 py-4 font-bold text-white">X30 / X100 Miners</td>
+                            <td class="px-6 py-4 text-fuchsia-400 font-bold">100%</td>
+                            <td class="px-6 py-4 text-slate-300">-</td>
+                            <td class="px-6 py-4 text-slate-300">-</td>
+                            <td class="px-6 py-4 text-slate-400">
+                                No lock-up (Immediate liquidity). Replaces "massive future dump" with consistent, organic selling pressure.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 7. Final Verdict -->
+        <div class="glass-card rounded-3xl p-8 md:p-16 text-center relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-teal-500"></div>
+            
+            <h2 class="text-2xl md:text-4xl font-bold text-white mb-6">Final Verdict: Why This Model is Unbeatable</h2>
+            <p class="max-w-3xl mx-auto text-slate-300 mb-12 text-base md:text-lg">
+                Most crypto launches rely on "Hope" and "Hype." We rely on <strong>Math</strong>. By inverting the liquidity-to-supply ratio, we effectively remove the possibility of a bank run on Day 1.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto text-left">
+                <div class="p-6 rounded-2xl border border-red-500/20 bg-red-500/5">
+                    <h4 class="text-red-400 font-bold mb-4 flex items-center gap-2">Traditional Launch (High Risk)</h4>
+                    <ul class="space-y-3 text-slate-300 text-sm">
+                        <li class="flex gap-3"><span class="text-red-500">✕</span> High TGE (10-20%) dumps price instantly.</li>
+                        <li class="flex gap-3"><span class="text-red-500">✕</span> Insufficient liquidity to absorb selling.</li>
+                        <li class="flex gap-3"><span class="text-red-500">✕</span> Team tokens vest early, diluting investors.</li>
+                        <li class="flex gap-3"><span class="text-red-500">✕</span> No automated "Burn" mechanism.</li>
+                    </ul>
+                </div>
+                <div class="p-6 rounded-2xl border border-teal-500/20 bg-teal-500/5 relative">
+                    <div class="absolute -top-3 -right-3 bg-teal-600 text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-lg">OPTIMIZED</div>
+                    <h4 class="text-teal-400 font-bold mb-4 flex items-center gap-2">BlockDag Protocol (Calculated Safety)</h4>
+                    <ul class="space-y-3 text-slate-200 text-sm">
+                        <li class="flex gap-3"><span class="text-teal-400">✓</span> <strong>Guaranteed Solvency:</strong> Sell Pressure ($25.5M) < Liquidity ($32M).</li>
+                        <li class="flex gap-3"><span class="text-teal-400">✓</span> <strong>Priority Access:</strong> 1 Year exclusivity for paid investors.</li>
+                        <li class="flex gap-3"><span class="text-teal-400">✓</span> <strong>6-Layer Safety:</strong> Brake, Gate, Peg, Cap, DAO, Burn.</li>
+                        <li class="flex gap-3"><span class="text-teal-400">✓</span> <strong>Self-Sustaining:</strong> Day 1 viability guaranteed.</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="mt-12 p-6 bg-slate-900/50 rounded-2xl border border-white/5 max-w-3xl mx-auto">
+                <h4 class="text-teal-500 font-bold uppercase tracking-widest text-xs mb-2">The Ultimate Safety Net</h4>
+                <p class="text-slate-300 text-sm leading-relaxed">
+                    By implementing the <strong>3% Solvency Protocol</strong>, we ensure that even in the absolute worst-case scenario (100% sell-off), the project remains solvent. Combined with the <strong>Smart Contract Price Gate</strong>, we guarantee that the team and bonus hunters cannot extract value until the public investor has seen a 3.7x return ($0.05 Target). This aligns incentives perfectly: We don't win unless you win first.
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Logic Script -->
+    <script>
+        // --- Dark Mode Chart Config ---
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.borderColor = '#334155';
+        
+        // --- Vesting Logic (24 Months Non-Bonus) ---
+        const months = Array.from({length: 49}, (_, i) => `Month ${i}`);
+        
+        const nonBonusData = months.map((_, i) => {
+            if (i === 0) return 3; 
+            if (i <= 3) return 3; 
+            if (i > 24) return 100;
+            // 3 + ((i-3) * (97/21))
+            return 3 + ((i - 3) * (97 / 21));
+        });
+
+        const bonusData = months.map((_, i) => {
+            if (i <= 12) return 0; 
+            if (i >= 36) return 100;
+            return (i - 12) * (100 / 24);
+        });
+
+        const minerData = months.map((_, i) => {
+            if (i <= 24) return 0;
+            if (i > 36) return 100;
+            return (i - 24) * (100 / 12);
+        });
+        
+        const whaleMinerData = months.map((_, i) => 100);
+
+        let vestingChart;
+
+        function initChart() {
+            const canvas = document.getElementById('vestingChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            
+            // Gradient Fills
+            let gradientTeal = ctx.createLinearGradient(0, 0, 0, 400);
+            gradientTeal.addColorStop(0, 'rgba(20, 184, 166, 0.5)');
+            gradientTeal.addColorStop(1, 'rgba(20, 184, 166, 0)');
+
+            vestingChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [
+                        { label: 'Non-Bonus', data: nonBonusData, borderColor: '#14b8a6', backgroundColor: gradientTeal, borderWidth: 3, tension: 0.4, fill: true, pointRadius: 0, pointHoverRadius: 6 },
+                        { label: 'Bonus Tokens', data: bonusData, borderColor: '#f59e0b', borderDash: [5, 5], borderWidth: 2, tension: 0.4, fill: false, pointRadius: 0, pointHoverRadius: 6 },
+                        { label: 'X1 / Tap Miners', data: minerData, borderColor: '#6366f1', borderWidth: 2, tension: 0.4, fill: false, pointRadius: 0, pointHoverRadius: 6 },
+                        { label: 'X30 / X100 Miners', data: whaleMinerData, borderColor: '#e879f9', borderWidth: 3, tension: 0, fill: false, pointRadius: 0, pointHoverRadius: 6 } 
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: 'rgba(15, 23, 42, 0.9)',
+                            titleColor: '#fff',
+                            bodyColor: '#cbd5e1',
+                            borderColor: 'rgba(255,255,255,0.1)',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: true,
+                            callbacks: { label: function(context) { return context.dataset.label + ': ' + Math.round(context.raw) + '% Vested'; } }
+                        }
+                    },
+                    scales: { 
+                        y: { beginAtZero: true, max: 105, grid: { color: '#1e293b' }, title: { display: true, text: '% Released', color: '#64748b' } }, 
+                        x: { grid: { display: false }, ticks: { maxTicksLimit: 8 } } 
+                    }
+                }
+            });
+        }
+
+        function toggleDataset(index) {
+            if (!vestingChart) return;
+            const meta = vestingChart.getDatasetMeta(index);
+            meta.hidden = meta.hidden === null ? !vestingChart.data.datasets[index].hidden : null;
+            vestingChart.update();
+        }
+
+        // --- Miner Logic ---
+        const migrationCost = 7500; 
+        let selectedPrice = 0.0133; 
+
+        function setPriceBasis(type) {
+            selectedPrice = (type === 'presale') ? 0.0133 : 0.05;
+            document.getElementById('btnPresale').className = type === 'presale' ? "px-3 py-2 rounded-lg bg-indigo-600 text-white flex-grow md:flex-grow-0 touch-manipulation" : "px-3 py-2 rounded-lg bg-slate-700 text-white flex-grow md:flex-grow-0 touch-manipulation";
+            document.getElementById('btnLaunch').className = type === 'launch' ? "px-3 py-2 rounded-lg bg-indigo-600 text-white flex-grow md:flex-grow-0 touch-manipulation" : "px-3 py-2 rounded-lg bg-slate-700 text-white flex-grow md:flex-grow-0 touch-manipulation";
+            const subtitle = document.getElementById('buyPressureSubtitle');
+            if(subtitle) subtitle.textContent = type === 'presale' ? '@ $0.0133 Avg. Price' : '@ $0.05 Target Price';
+            updateMinerCalc();
+        }
+
+        function updateMinerCalc() {
+            const minerSlider = document.getElementById('minerSlider');
+            const minerCountDisplay = document.getElementById('minerCountDisplay');
+            const buyVolumeDisplay = document.getElementById('buyVolumeDisplay');
+            const lockedTokensDisplay = document.getElementById('lockedTokensDisplay');
+            const lockedTokensValue = document.getElementById('lockedTokensValue'); // New Element for Dynamic Value
+
+            if (!minerSlider || !minerCountDisplay) return;
+
+            const miners = parseInt(minerSlider.value);
+            const tokensNeeded = miners * migrationCost;
+            const volume = tokensNeeded * selectedPrice;
+            
+            minerCountDisplay.textContent = miners.toLocaleString();
+            
+            if(lockedTokensDisplay) {
+                if(tokensNeeded >= 1000000000) lockedTokensDisplay.textContent = (tokensNeeded/1000000000).toFixed(2) + 'B';
+                else lockedTokensDisplay.textContent = (tokensNeeded/1000000).toFixed(1) + 'M';
+            }
+
+            // Update Dynamic Value of Locked Supply
+            if(lockedTokensValue) {
+                if(volume >= 1000000000) lockedTokensValue.textContent = '~$' + (volume/1000000000).toFixed(2) + 'B Value';
+                else if(volume >= 1000000) lockedTokensValue.textContent = '~$' + (volume/1000000).toFixed(1) + 'M Value';
+                else lockedTokensValue.textContent = '~$' + volume.toLocaleString(undefined, {maximumFractionDigits: 0}) + ' Value';
+            }
+
+            if(buyVolumeDisplay) {
+                if(volume >= 1000000000) buyVolumeDisplay.textContent = '$' + (volume/1000000000).toFixed(2) + 'B';
+                else if(volume >= 1000000) buyVolumeDisplay.textContent = '$' + (volume/1000000).toFixed(1) + 'M';
+                else buyVolumeDisplay.textContent = '$' + volume.toLocaleString(undefined, {maximumFractionDigits: 0});
+            }
+        }
+
+        // --- Staking Logic ---
+        let currentAPY = 40;
+        let periodMonths = 6;
+
+        function selectStaking(months) {
+            periodMonths = months;
+            const plan3m = document.getElementById('plan3m');
+            const plan6m = document.getElementById('plan6m');
+            
+            if (!plan3m || !plan6m) return;
+
+            if (months === 3) {
+                currentAPY = 25;
+                plan3m.className = "flex-1 py-3 rounded-lg bg-teal-600 text-white text-xs font-bold shadow-lg shadow-teal-900/50 transition-all touch-manipulation";
+                plan6m.className = "flex-1 py-3 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold border border-transparent hover:border-slate-600 transition-all touch-manipulation";
+            } else {
+                currentAPY = 40;
+                plan6m.className = "flex-1 py-3 rounded-lg bg-teal-600 text-white text-xs font-bold shadow-lg shadow-teal-900/50 transition-all touch-manipulation";
+                plan3m.className = "flex-1 py-3 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold border border-transparent hover:border-slate-600 transition-all touch-manipulation";
+            }
+            calculateStaking();
+        }
+
+        function calculateStaking() {
+            const stakingAmountInput = document.getElementById('stakingAmount');
+            const stakingEarningsDisplay = document.getElementById('stakingEarnings');
+            const totalValueDisplay = document.getElementById('totalValue');
+
+            if (!stakingAmountInput || !stakingEarningsDisplay || !totalValueDisplay) return;
+
+            const amount = parseFloat(stakingAmountInput.value) || 0;
+            const earnings = amount * (currentAPY / 100) * (periodMonths / 12);
+            stakingEarningsDisplay.textContent = '+' + Math.round(earnings).toLocaleString();
+            totalValueDisplay.textContent = Math.round(amount + earnings).toLocaleString() + ' BDAG';
+        }
+
+        // Initialization
+        window.addEventListener('load', () => {
+            initChart();
+            
+            const minerSlider = document.getElementById('minerSlider');
+            if (minerSlider) {
+                minerSlider.addEventListener('input', updateMinerCalc);
+                setPriceBasis('presale'); 
+            }
+
+            const stakingInput = document.getElementById('stakingAmount');
+            if (stakingInput) {
+                stakingInput.addEventListener('input', calculateStaking);
+                calculateStaking(); 
+            }
+        });
+    </script>
+</body>
+</html>
